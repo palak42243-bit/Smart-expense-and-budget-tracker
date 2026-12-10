@@ -1,0 +1,30 @@
+{
+  "expenses": [
+    {
+      "id": 1,
+      "date": "2026-09-01",
+      "amount": 250.0,
+      "category": "food",
+      "note": "lunch"
+    },
+    {
+      "id": 2,
+      "date": "2026-12-01",
+      "amount": 100.0,
+      "category": "transport",
+      "note": "bus fare"
+    },
+    {
+      "id": 3,
+      "date": "2026-09-04",
+      "amount": 250.0,
+      "category": "food",
+      "note": "lunch"
+    }
+  ],
+  "budget": {
+    "total": 15000.0,
+    "categories": {}
+  },
+  "next_id": 4
+}

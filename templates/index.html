@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Expense & Budget Tracker</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"></head>
+<body>
+<header><div><small>PERSONAL FINANCE</small><h1>Smart Expense <span>&</span> Budget Tracker</h1><p>Track spending, manage budgets, and stay in control.</p></div><b class="rupee">₹</b></header>
+<main>
+{% with msgs=get_flashed_messages(with_categories=true) %}{% for kind,msg in msgs %}<div class="flash {{kind}}">{{msg}}</div>{% endfor %}{% endwith %}
+<section class="stats">
+<div class="card"><small>Total spent this month</small><h2>₹{{ "%.2f"|format(total) }}</h2><small>{{month}}</small></div>
+<div class="card"><small>Monthly budget</small><h2>{% if total_budget %}₹{{ "%.2f"|format(total_budget) }}{% else %}Not set{% endif %}</h2><small>Overall spending limit</small></div>
+<div class="card"><small>Remaining budget</small><h2 class="{% if remaining is not none and remaining<0 %}red{% endif %}">{% if remaining is not none %}₹{{ "%.2f"|format(remaining) }}{% else %}—{% endif %}</h2><small>Budget minus monthly spending</small></div>
+</section>
+{% if total_budget %}<section class="panel"><div class="between"><div><h2>Monthly budget progress</h2><small>Warning starts at 80%.</small></div><b>{{ "%.0f"|format(total/total_budget*100) }}%</b></div><div class="bar"><i class="{% if budget_exceeded %}over{% elif budget_warning %}warn{% endif %}" style="width:{{budget_percent}}%"></i></div>{% if budget_exceeded %}<p class="red">Monthly budget exceeded.</p>{% elif budget_warning %}<p class="amber">You have used at least 80% of your budget.</p>{% endif %}</section>{% endif %}
+<div class="columns">
+<section class="panel"><h2>Add an expense</h2><form action="/add" method="post" class="form">
+<label>Amount (₹)<input type="number" name="amount" min=".01" step=".01" placeholder="250" required></label>
+<label>Date<input type="date" name="date" value="{{month}}-01" required></label>
+<label>Category<select name="category"><option value="auto">Auto-detect from note</option>{% for c in categories %}<option value="{{c}}">{{c.title()}}</option>{% endfor %}</select></label>
+<label>Description / Note<input name="note" placeholder="Lunch, bus ticket, electricity bill"></label>
+<button class="wide">+ Add expense</button></form></section>
+<section class="panel"><h2>Set a budget</h2><form action="/budget" method="post" class="form">
+<label>Budget type<select name="budget_type" id="budgetType"><option value="total">Overall monthly</option><option value="category">Category-wise</option></select></label>
+<label>Amount (₹)<input type="number" name="amount" min=".01" step=".01" placeholder="15000" required></label>
+<label id="categoryField" class="wide" hidden>Category<select name="category">{% for c in categories %}<option value="{{c}}">{{c.title()}}</option>{% endfor %}</select></label>
+<button class="wide secondary">Save budget</button></form></section>
+</div>
+<section class="panel"><div class="between"><div><h2>Expense history</h2><small>Filter by month or category.</small></div><nav><a href="/export/csv?month={{month}}">Export CSV</a><a href="/export/json?month={{month}}">Export JSON</a></nav></div>
+<form method="get" class="filters"><label>Month<input type="month" name="month" value="{{month}}"></label><label>Category<select name="category"><option value="">All categories</option>{% for c in categories %}<option value="{{c}}" {% if selected==c %}selected{% endif %}>{{c.title()}}</option>{% endfor %}</select></label><button>Apply filter</button><a href="/">Reset</a></form>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Action</th></tr></thead><tbody>
+{% for e in expenses %}<tr><td>{{e.date}}</td><td>{{e.note or "—"}}</td><td><span class="pill">{{e.category}}</span></td><td>₹{{"%.2f"|format(e.amount)}}</td><td><form action="/delete/{{e.id}}" method="post" onsubmit="return confirm('Delete this expense?')"><button class="delete">Delete</button></form></td></tr>{% else %}<tr><td colspan="5" class="empty">No expenses found for this filter.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="panel"><h2>Category-wise spending</h2>{% if category_totals %}<div class="categories">{% for c,v in category_totals.items() %}<div><small>{{c.title()}}</small><b>₹{{"%.2f"|format(v)}}</b></div>{% endfor %}</div>{% else %}<small>No spending recorded for this month yet.</small>{% endif %}
+{% if cat_status %}<h3>Category budget status</h3>{% for x in cat_status %}<div class="budgetrow"><div class="between"><small>{{x.category.title()}} — ₹{{"%.2f"|format(x.spent)}} / ₹{{"%.2f"|format(x.limit)}}</small><small>{{"%.0f"|format(x.spent/x.limit*100)}}%</small></div><div class="bar"><i class="{% if x.exceeded %}over{% elif x.warning %}warn{% endif %}" style="width:{{x.percent}}%"></i></div></div>{% endfor %}{% endif %}</section>
+</main><footer>Smart Expense & Budget Tracker · Python + Flask</footer>
+<script>const t=document.getElementById('budgetType'), f=document.getElementById('categoryField');function toggle(){f.hidden=t.value!=='category'}t.addEventListener('change',toggle);toggle();</script>
+</body></html>
